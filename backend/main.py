@@ -1,5 +1,5 @@
 """
-PHASE 4 â€” Backend API (FastAPI)
+PHASE 4 Ã¢â‚¬â€ Backend API (FastAPI)
 ==================================
 Three endpoints:
   GET  /regions          -> list of supported regions/crops (stub data for now)
@@ -15,9 +15,10 @@ import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 import joblib
+from pathlib import Path
 
 from rag.generate_advisory import generate_with_rag
 
@@ -57,16 +58,16 @@ def get_regions():
 @app.post("/predict-risk")
 def predict_risk(req: RiskRequest):
     try:
-        model = joblib.load("ml/baseline_model.pkl")
+        model = joblib.load(Path(__file__).resolve().parents[1] / "ml" / "baseline_model.pkl")
         features = [[
             req.temp_mean_c, req.humidity_pct, req.rain_mm,
             req.soil_n, req.soil_p, req.soil_k, req.soil_ph,
         ]]
         risk_prob = model.predict_proba(features)[0][1]
     except FileNotFoundError:
-        # Model not trained yet â€” return a placeholder so the API doesn't crash
+        # Model not trained yet Ã¢â‚¬â€ return a placeholder so the API doesn't crash
         # during early frontend development. Train the model first: see ml/train_baseline.py
-        risk_prob = 0.5
+        raise HTTPException(status_code=503, detail="Prediction model is not trained yet.")
 
     return {
         "crop": req.crop,
@@ -94,3 +95,12 @@ def get_advisory(req: AdvisoryRequest):
         advisory_text = f"[Advisory generation not yet configured: {e}]"
 
     return {"crop": req.crop, "region": req.region, "advisory": advisory_text}
+
+
+@app.get("/health")
+def health_check():
+    model_path = Path(__file__).resolve().parents[1] / "ml" / "baseline_model.pkl"
+    return {
+        "status": "ok",
+        "model_available": model_path.is_file(),
+    }
