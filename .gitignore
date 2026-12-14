@@ -1,10 +1,40 @@
+# Environment and secrets
 .env
+.env.*
+!.env.example
 venv/
+.venv/
+env/
+
+# Python generated files
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Generated ML artifacts
 *.pkl
 *.pt
+*.joblib
+*.onnx
+
+# Generated data and vector storage
+data/*.csv
 rag/chroma_store/
 rag/source_pdfs/*.pdf
-data/*.csv
+
+# IDE and operating system files
+.vscode/
+.idea/
 .DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
