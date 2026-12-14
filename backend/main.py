@@ -1,5 +1,5 @@
 """
-PHASE 4 — Backend API (FastAPI)
+PHASE 4 â€” Backend API (FastAPI)
 ==================================
 Three endpoints:
   GET  /regions          -> list of supported regions/crops (stub data for now)
@@ -16,7 +16,7 @@ import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import joblib
 
 from rag.generate_advisory import generate_with_rag
@@ -34,18 +34,18 @@ class RiskRequest(BaseModel):
     crop: str
     region: str
     temp_mean_c: float
-    humidity_pct: float
-    rain_mm: float
-    soil_n: float = 0
-    soil_p: float = 0
-    soil_k: float = 0
-    soil_ph: float = 7.0
+    humidity_pct: float = Field(ge=0, le=100)
+    rain_mm: float = Field(ge=0)
+    soil_n: float = Field(default=0, ge=0)
+    soil_p: float = Field(default=0, ge=0)
+    soil_k: float = Field(default=0, ge=0)
+    soil_ph: float = Field(default=7.0, ge=0, le=14)
 
 
 class AdvisoryRequest(BaseModel):
     crop: str
     region: str
-    risk_score: float
+    risk_score: float = Field(ge=0, le=1)
     pest_name: str = ""
 
 
@@ -64,7 +64,7 @@ def predict_risk(req: RiskRequest):
         ]]
         risk_prob = model.predict_proba(features)[0][1]
     except FileNotFoundError:
-        # Model not trained yet — return a placeholder so the API doesn't crash
+        # Model not trained yet â€” return a placeholder so the API doesn't crash
         # during early frontend development. Train the model first: see ml/train_baseline.py
         risk_prob = 0.5
 
