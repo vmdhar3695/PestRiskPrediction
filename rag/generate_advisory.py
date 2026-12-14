@@ -1,5 +1,5 @@
 """
-PHASE 6 — RAG Advisory Generation (+ Experiment 2 comparison mode)
+PHASE 6 â€” RAG Advisory Generation (+ Experiment 2 comparison mode)
 =====================================================================
 UPDATED VERSION: uses Ollama (free, runs on your own computer) instead of a
 paid API. Requires Ollama installed and a model pulled first:
@@ -18,14 +18,18 @@ Run (without RAG, for comparison):
 """
 
 import argparse
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 import requests
 import chromadb
 from chromadb.utils import embedding_functions
 
 CHROMA_DIR = "rag/chroma_store"
 TOP_K = 4  # number of chunks to retrieve
-OLLAMA_URL = "http://localhost:11434/api/generate"
-OLLAMA_MODEL = "llama3"
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434/api/generate")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3")
 
 
 def retrieve_chunks(question: str, top_k: int = TOP_K):
