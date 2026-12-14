@@ -1,8 +1,8 @@
 """
-PHASE 5 — Build the RAG Knowledge Base
+PHASE 5 â€” Build the RAG Knowledge Base
 =========================================
 Takes real government pest-management PDFs (NIPHM IPM packages, ICAR
-advisories — see docs/data_sources.md) and stores them in a local vector
+advisories â€” see docs/data_sources.md) and stores them in a local vector
 database (ChromaDB) so your LLM can retrieve relevant chunks later.
 
 Setup: put your downloaded PDFs in rag/source_pdfs/ first.
@@ -28,6 +28,8 @@ def extract_text(pdf_path: str) -> str:
 
 
 def chunk_text(text: str, chunk_size: int, overlap: int):
+    if chunk_size <= 0 or not 0 <= overlap < chunk_size:
+        raise ValueError('Invalid chunk size or overlap.')
     chunks = []
     start = 0
     while start < len(text):
@@ -38,8 +40,8 @@ def chunk_text(text: str, chunk_size: int, overlap: int):
 
 
 def build_knowledge_base():
-    if not os.path.isdir(SOURCE_DIR) or not os.listdir(SOURCE_DIR):
-        print(f"No PDFs found in {SOURCE_DIR}/. Download some first — see docs/data_sources.md")
+    if not os.path.isdir(SOURCE_DIR) or not any(f.lower().endswith(".pdf") for f in os.listdir(SOURCE_DIR)):
+        print(f"No PDFs found in {SOURCE_DIR}/. Download some first â€” see docs/data_sources.md")
         return
 
     client = chromadb.PersistentClient(path=CHROMA_DIR)
@@ -59,7 +61,10 @@ def build_knowledge_base():
         text = extract_text(path)
         chunks = chunk_text(text, CHUNK_SIZE, CHUNK_OVERLAP)
 
-        collection.add(
+        if not chunks:
+            continue
+
+        collection.upsert(
             documents=chunks,
             ids=[f"{filename}_{i}" for i in range(len(chunks))],
             metadatas=[{"source": filename} for _ in chunks],

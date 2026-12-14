@@ -1,5 +1,5 @@
 """
-PHASE 6 â€” RAG Advisory Generation (+ Experiment 2 comparison mode)
+PHASE 6 Ã¢â‚¬â€ RAG Advisory Generation (+ Experiment 2 comparison mode)
 =====================================================================
 UPDATED VERSION: uses Ollama (free, runs on your own computer) instead of a
 paid API. Requires Ollama installed and a model pulled first:
@@ -38,7 +38,10 @@ def retrieve_chunks(question: str, top_k: int = TOP_K):
         model_name="all-MiniLM-L6-v2"
     )
     collection = client.get_collection(name="pest_advisory_docs", embedding_function=embed_fn)
-    results = collection.query(query_texts=[question], n_results=top_k)
+    count = collection.count()
+    if count == 0:
+        raise ValueError("Knowledge base is empty.")
+    results = collection.query(query_texts=[question], n_results=min(top_k, count))
     return results["documents"][0], results["metadatas"][0]
 
 
