@@ -1,8 +1,8 @@
 """
-PHASE 1 — Data Collection: Weather Data
+PHASE 1 â€” Data Collection: Weather Data
 =========================================
 Pulls historical daily weather data (temperature, humidity, rainfall) from
-Open-Meteo — a free API that needs NO API key and NO signup.
+Open-Meteo â€” a free API that needs NO API key and NO signup.
 
 Run:
     python data/fetch_weather.py --lat 16.3067 --lon 80.4365 --start 2023-01-01 --end 2024-12-31 --out data/weather.csv
@@ -11,6 +11,7 @@ Docs: https://open-meteo.com/en/docs/historical-weather-api
 """
 
 import argparse
+from datetime import date
 import requests
 import pandas as pd
 
@@ -18,6 +19,15 @@ BASE_URL = "https://archive-api.open-meteo.com/v1/archive"
 
 
 def fetch_weather(lat: float, lon: float, start_date: str, end_date: str) -> pd.DataFrame:
+    if not -90 <= lat <= 90:
+        raise ValueError("Latitude must be between -90 and 90.")
+
+    if not -180 <= lon <= 180:
+        raise ValueError("Longitude must be between -180 and 180.")
+
+    if date.fromisoformat(start_date) > date.fromisoformat(end_date):
+        raise ValueError("Start date must not be after end date.")
+
     params = {
         "latitude": lat,
         "longitude": lon,
@@ -37,7 +47,20 @@ def fetch_weather(lat: float, lon: float, start_date: str, end_date: str) -> pd.
     response.raise_for_status()
     data = response.json()
 
+    if not data.get("daily"):
+        raise ValueError("Weather API returned no daily observations.")
+
     df = pd.DataFrame(data["daily"])
+
+    required = [
+        "time",
+        "temperature_2m_mean",
+        "relative_humidity_2m_mean",
+        "rain_sum",
+    ]
+
+    if df.empty or any(col not in df.columns for col in required):
+        raise ValueError("Weather API returned incomplete data.")
     df = df.rename(columns={
         "time": "date",
         "temperature_2m_max": "temp_max_c",
